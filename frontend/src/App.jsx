@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   FolderLock,
@@ -25,6 +25,24 @@ import "./App.css";
 
 function App() {
   const [active, setActive] = useState("Dashboard");
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+      if (event.key === "Escape") {
+        setSearchQuery("");
+        searchInputRef.current?.blur();
+      }
+    };
+
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
@@ -50,10 +68,33 @@ function App() {
           </div>
         </div>
 
+        <div className="sidebar-search">
+          <Search size={17} className="sidebar-search-icon" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            placeholder="Search workspace..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search workspace modules"
+          />
+          {searchQuery ? (
+            <button
+              className="search-clear"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          ) : (
+            <span className="search-shortcut">⌘ K</span>
+          )}
+        </div>
+
         <p className="menu-label">WORKSPACE</p>
 
         <nav>
-          {menuItems.map((item) => {
+          {menuItems.filter((item) => item.name.toLowerCase().includes(searchQuery.toLowerCase())).map((item) => {
             const Icon = item.icon;
             return (
               <button

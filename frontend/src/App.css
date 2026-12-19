@@ -1687,3 +1687,74 @@ footer {
   font-size: 12px;
 }
 
+
+/* GHOSTLEDGER RESPONSIVE POLISH */
+@media (max-width: 650px) {
+  .sidebar-search {
+    width: 48px;
+    height: 42px;
+    justify-content: center;
+    margin: 18px auto;
+    padding: 0;
+  }
+
+  .sidebar-search input,
+  .search-shortcut,
+  .search-clear {
+    display: none;
+  }
+
+  .sidebar-search-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .topbar {
+    min-height: 65px;
+    gap: 10px;
+  }
+
+  .breadcrumb {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .global-search {
+    width: min(180px, 38vw);
+    height: 38px;
+  }
+
+  .global-search-results {
+    min-width: 230px;
+    left: auto;
+    right: 0;
+  }
+
+  .global-search input {
+    font-size: 10px;
+  }
+
+  .avatar {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .global-search {
+    width: 125px;
+  }
+
+  .breadcrumb {
+    font-size: 9px;
+  }
+
+  .top-actions {
+    gap: 5px;
+  }
+}
+

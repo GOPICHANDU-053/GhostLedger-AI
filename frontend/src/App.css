@@ -1560,3 +1560,130 @@ footer {
   color: #38bdf8;
 }
 
+
+/* GLOBAL INTELLIGENCE SEARCH */
+.global-search {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 340px;
+  height: 42px;
+  padding: 0 13px;
+  background: #101a2a;
+  border: 1px solid #293c54;
+  border-radius: 9px;
+  color: #8195ad;
+  transition: all 0.25s ease;
+}
+
+.global-search:hover {
+  border-color: #3a5874;
+}
+
+.global-search:focus-within {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.10);
+}
+
+.global-search > svg {
+  flex-shrink: 0;
+}
+
+.global-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e8f0fa;
+  font-size: 12px;
+}
+
+.global-search input::placeholder {
+  color: #71839b;
+}
+
+.global-search-clear {
+  width: 23px;
+  height: 23px;
+  border: none;
+  border-radius: 5px;
+  background: #263950;
+  color: #dce8f5;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.global-search-clear:hover {
+  color: #38bdf8;
+  background: #334e6c;
+}
+
+@media (max-width: 700px) {
+  .global-search {
+    width: min(220px, 45vw);
+  }
+}
+
+
+/* GLOBAL SEARCH DROPDOWN */
+.global-search {
+  position: relative;
+}
+
+.global-search-results {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  width: 100%;
+  min-width: 280px;
+  padding: 8px;
+  background: #111c2e;
+  border: 1px solid #2a405b;
+  border-radius: 11px;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+}
+
+.global-search-result {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #cbd8e8;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.global-search-result:hover {
+  background: #1c3048;
+  color: #38bdf8;
+}
+
+.global-search-result svg {
+  color: #829bb8;
+  flex-shrink: 0;
+}
+
+.global-search-result span:nth-child(2) {
+  flex: 1;
+}
+
+.result-open {
+  color: #7189a5;
+  font-size: 10px;
+}
+
+.global-search-empty {
+  padding: 17px 12px;
+  color: #8295ad;
+  text-align: center;
+  font-size: 12px;
+}
+

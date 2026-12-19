@@ -26,6 +26,7 @@ import "./App.css";
 function App() {
   const [active, setActive] = useState("Dashboard");
   const [searchQuery, setSearchQuery] = useState("");
+  const [globalQuery, setGlobalQuery] = useState("");
   const searchInputRef = useRef(null);
 
   useEffect(() => {
@@ -125,10 +126,61 @@ function App() {
           </div>
 
           <div className="top-actions">
-            <button className="icon-button">
-              <Search size={19} />
-            </button>
-            <button className="icon-button">
+            <div className="global-search">
+              <Search size={18} />
+              <input
+                type="text"
+                placeholder="Search across GhostLedger..."
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                aria-label="Global search"
+              />
+
+              {globalQuery.trim() && (
+                <div className="global-search-results">
+                  {menuItems.filter((item) =>
+                    item.name.toLowerCase().includes(globalQuery.trim().toLowerCase())
+                  ).length > 0 ? (
+                    menuItems
+                      .filter((item) =>
+                        item.name.toLowerCase().includes(globalQuery.trim().toLowerCase())
+                      )
+                      .map((item) => {
+                        const ResultIcon = item.icon;
+                        return (
+                          <button
+                            key={item.name}
+                            className="global-search-result"
+                            onClick={() => {
+                              setActive(item.name);
+                              setGlobalQuery("");
+                            }}
+                          >
+                            <ResultIcon size={17} />
+                            <span>{item.name}</span>
+                            <span className="result-open">Open</span>
+                          </button>
+                        );
+                      })
+                  ) : (
+                    <div className="global-search-empty">
+                      No matching modules found
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {globalQuery && (
+                <button
+                  className="global-search-clear"
+                  onClick={() => setGlobalQuery("")}
+                  aria-label="Clear global search"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            <button className="icon-button" aria-label="Notifications">
               <Bell size={19} />
             </button>
             <div className="avatar">G</div>

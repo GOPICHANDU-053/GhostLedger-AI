@@ -1,9 +1,9 @@
 import { ArrowUp, Plus } from "lucide-react";
 
 const SUGGESTION_PILLS = [
-  "List recent transactions",
-  "Recall latest incident",
-  "Check risk summary"
+  "Recall the incident",
+  "Show duplicate invoices",
+  "What happened with Verma Enterprises?"
 ];
 
 export default function ChatComposer({
@@ -12,6 +12,7 @@ export default function ChatComposer({
   onSubmit,
   onQuickPrompt,
   onNewChat,
+  showSuggestions = true,
   loading
 }) {
   function handleKeyDown(e) {
@@ -24,16 +25,16 @@ export default function ChatComposer({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-2.5">
-      {!value.trim() && (
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="mx-auto w-full max-w-3xl space-y-2">
+      {showSuggestions && !value.trim() && (
+        <div className="flex flex-wrap items-center gap-1.5">
           {SUGGESTION_PILLS.map((prompt) => (
             <button
               type="button"
               key={prompt}
               disabled={loading}
               onClick={() => onQuickPrompt(prompt)}
-              className="rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50/50 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full border border-slate-200/80 bg-white/90 px-3 py-1 text-xs font-medium text-slate-600 shadow-2xs transition-all duration-150 hover:border-blue-200 hover:bg-blue-50/50 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {prompt}
             </button>
@@ -43,17 +44,17 @@ export default function ChatComposer({
 
       <form
         onSubmit={onSubmit}
-        className="flex items-end gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 transition-colors focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100"
+        className="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-2 py-1.5 shadow-sm transition-colors focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100"
       >
         <button
           type="button"
           onClick={onNewChat}
           disabled={loading}
-          title="Start new chat"
-          aria-label="Start new chat"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 disabled:opacity-50"
+          title="Start new audit session"
+          aria-label="Start new audit session"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 disabled:opacity-50"
         >
-          <Plus size={17} strokeWidth={1.75} />
+          <Plus size={16} strokeWidth={1.75} />
         </button>
 
         <textarea
@@ -61,19 +62,19 @@ export default function ChatComposer({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about TXN2003, merchant risk, or previous memories..."
-          aria-label="Message GhostLedger AI Agent"
+          placeholder="Ask about audit IDs, duplicate invoices, or transactions..."
+          aria-label="Message Ghost Ledger Audit Assistant"
           disabled={loading}
-          className="max-h-36 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none"
+          className="max-h-28 min-h-7 flex-1 resize-none bg-transparent py-1 text-sm text-slate-950 placeholder:text-slate-400 focus:outline-none"
         />
 
         <button
           type="submit"
           disabled={loading || !value.trim()}
           aria-label="Send message"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white shadow-xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ArrowUp size={16} strokeWidth={1.75} />
+          <ArrowUp size={15} strokeWidth={1.75} />
         </button>
       </form>
     </div>

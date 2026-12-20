@@ -4,12 +4,40 @@ import {
   Search,
   Plus,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Download
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import SectionCard from "../components/SectionCard";
 import StatusBadge from "../components/StatusBadge";
 import { SkeletonList } from "../components/SkeletonLoader";
+
+const AUDIT_SEED_ENTRIES = [
+  {
+    id: "AUD-2026-101",
+    title: "AUD-2026-101 | Type: Duplicate Invoice",
+    details:
+      "Flagged duplicate vendor payout of ₹1,45,000 to Apex Logistics (Invoice #AL-8821) processed twice within 48 hours on Dec 10 and Dec 12, 2026. Second payment held for CFO sign-off."
+  },
+  {
+    id: "AUD-2026-102",
+    title: "AUD-2026-102 | Type: After-Hours Wire Transfer",
+    details:
+      "Unusual offshore wire transfer of ₹4,80,000 initiated at 11:42 PM IST on Dec 14, 2026 by account ID 'ops_mgr_04' outside standard approval windows. Missing secondary MFA verification log."
+  },
+  {
+    id: "AUD-2026-103",
+    title: "AUD-2026-103 | Type: Policy Threshold Breach",
+    details:
+      "Petty cash reimbursement of ₹28,500 approved under marketing budget without GST receipt attachment on Dec 16, 2026. Exceeds the ₹15,000 automated approval limit."
+  },
+  {
+    id: "AUD-2026-104",
+    title: "AUD-2026-104 | Type: Resolved Reconciliation",
+    details:
+      "Q4 bank statement mismatch of ₹62,300 traced to a delayed NEFT settlement from client 'Verma Enterprises' on Dec 18, 2026. Cleared and matched against Ledger #GL-409."
+  }
+];
 
 export default function Memory({
   apiBaseUrl = "/api",
@@ -22,6 +50,7 @@ export default function Memory({
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState(null);
 
@@ -128,12 +157,78 @@ export default function Memory({
     }
   }
 
+  async function seedAuditIncidents() {
+    setSeeding(true);
+    setFeedback(null);
+
+    try {
+      const checkRes = await fetch(
+        `${apiBaseUrl}/memory/recall?query=${encodeURIComponent("AUD-2026")}`
+      );
+      const checkData = checkRes.ok ? await checkRes.json().catch(() => ({})) : {};
+      const existingText = (checkData.memories || []).join("\n");
+
+      const missing = AUDIT_SEED_ENTRIES.filter(
+        (entry) => !existingText.includes(entry.id)
+      );
+
+      if (missing.length === 0) {
+        setFeedback({
+          type: "success",
+          text: "All 4 audit incidents (AUD-2026-101 to 104) are already present in Hindsight."
+        });
+        setSeeding(false);
+        return;
+      }
+
+      for (const entry of missing) {
+        const res = await fetch(`${apiBaseUrl}/memory/retain`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: entry.title,
+            details: entry.details
+          })
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || `Failed retaining ${entry.id}`);
+        }
+      }
+
+      setFeedback({
+        type: "success",
+        text: `Seeded ${missing.length} audit incident(s) into Hindsight Memory.`
+      });
+      setSearch("AUD-2026");
+      fetchLiveMemories("AUD-2026");
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err.message || "Failed to seed Hindsight audit records."
+      });
+    } finally {
+      setSeeding(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Hindsight Memory"
         description="Retain incident observations and recall live Hindsight backend records."
-        badge={<StatusBadge label="Live API" tone="live" />}
+        badge={<StatusBadge label="Hindsight Connected" tone="live" />}
+        action={
+          <button
+            type="button"
+            onClick={seedAuditIncidents}
+            disabled={seeding}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:text-slate-950 disabled:opacity-50"
+          >
+            <Download size={13} strokeWidth={1.75} />
+            <span>{seeding ? "Seeding..." : "Load Demo Data"}</span>
+          </button>
+        }
       />
 
       {/* Retain New Memory Form Card */}
@@ -156,7 +251,7 @@ export default function Memory({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={submitting}
-              placeholder="e.g., Unusual high-value UPI transfer at off-peak hours"
+              placeholder="e.g., AUD-2026-105 | Type: Duplicate Vendor Invoice"
               className="w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:opacity-60"
             />
           </div>
@@ -182,7 +277,7 @@ export default function Memory({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 disabled:opacity-50"
           >
             <Database size={15} strokeWidth={1.75} />
             <span>{submitting ? "Retaining..." : "Retain Memory"}</span>
@@ -229,7 +324,7 @@ export default function Memory({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Enter a Hindsight recall query (e.g., TXN2003)..."
+            placeholder="Enter a Hindsight recall query (e.g., AUD-2026, Apex Logistics, Verma Enterprises)..."
             aria-label="Search memories"
             className="w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none"
           />
@@ -258,7 +353,7 @@ export default function Memory({
                 {liveMemories.map((item, idx) => (
                   <div
                     key={`live-${idx}`}
-                    className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-gradient-to-b from-slate-50/60 to-white p-4 shadow-2xs"
+                    className="flex items-start gap-3 rounded-xl border border-slate-200/70 bg-white p-4 shadow-sm"
                   >
                     <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-100 bg-blue-50/70 text-blue-700">
                       <Database size={15} strokeWidth={1.75} />

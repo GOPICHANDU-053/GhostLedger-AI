@@ -8,7 +8,7 @@ export default function MetricCard({
   loading = false
 }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-gradient-to-b from-white to-blue-50/20 p-5 transition-colors hover:border-blue-200/90">
+    <div className="rounded-xl border border-slate-200/70 bg-white/95 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200/80 hover:shadow-md">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium tracking-wide text-slate-500">
           {title}

@@ -2,49 +2,42 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Database,
   Search,
-  Clock,
   Plus,
-  ShieldCheck,
   CheckCircle2,
   AlertCircle
 } from "lucide-react";
+import PageHeader from "../components/PageHeader";
+import SectionCard from "../components/SectionCard";
 import StatusBadge from "../components/StatusBadge";
 import { SkeletonList } from "../components/SkeletonLoader";
 
 export default function Memory({
   apiBaseUrl = "/api",
-  appMode = "live",
-  recallLimit = 8,
   refreshKey = 0
 }) {
-  const [memories, setMemories] = useState([]);
   const [liveMemories, setLiveMemories] = useState([]);
   const [liveError, setLiveError] = useState("");
-  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveLoading, setLiveLoading] = useState(true);
 
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState(null);
 
   const fetchLiveMemories = useCallback(
-    async (queryText) => {
-      if (appMode === "demo") {
-        setLiveMemories([]);
-        setLiveError("");
-        return;
-      }
-
+    async (queryText, signal) => {
       setLiveLoading(true);
       setLiveError("");
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 6000);
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const activeSignal = signal || controller.signal;
 
       try {
         const q = encodeURIComponent(queryText.trim() || "GhostLedger");
         const response = await fetch(`${apiBaseUrl}/memory/recall?query=${q}`, {
-          signal: controller.signal
+          signal: activeSignal
         });
 
         if (!response.ok) {
@@ -53,11 +46,10 @@ export default function Memory({
         }
 
         const data = await response.json();
-        const items = Array.isArray(data.memories)
-          ? data.memories.slice(0, recallLimit)
-          : [];
+        const items = Array.isArray(data.memories) ? data.memories : [];
         setLiveMemories(items);
       } catch (err) {
+        if (err.name === "AbortError") return;
         setLiveMemories([]);
         setLiveError(err.message || "Live recall unavailable.");
       } finally {
@@ -65,14 +57,22 @@ export default function Memory({
         setLiveLoading(false);
       }
     },
-    [apiBaseUrl, appMode, recallLimit]
+    [apiBaseUrl]
   );
 
   useEffect(() => {
-    fetchLiveMemories(search);
-  }, [fetchLiveMemories, refreshKey]);
+    const controller = new AbortController();
+    const debounce = setTimeout(() => {
+      fetchLiveMemories(search, controller.signal);
+    }, 300);
 
-  function retainMemory(e) {
+    return () => {
+      clearTimeout(debounce);
+      controller.abort();
+    };
+  }, [fetchLiveMemories, search, refreshKey]);
+
+  async function retainMemory(e) {
     e.preventDefault();
 
     if (!title.trim() || !details.trim()) {
@@ -83,67 +83,71 @@ export default function Memory({
       return;
     }
 
-    const newMemory = {
-      id: Date.now(),
-      title: title.trim(),
-      details: details.trim(),
-      date: new Date().toLocaleString()
-    };
+    setSubmitting(true);
+    setFeedback(null);
 
-    setMemories((previous) => [newMemory, ...previous]);
-    setTitle("");
-    setDetails("");
-    setFeedback({
-      type: "success",
-      text: `Recorded "${newMemory.title}" in Demo Session memory.`
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      const response = await fetch(`${apiBaseUrl}/memory/retain`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          details: details.trim()
+        }),
+        signal: controller.signal
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Backend returned HTTP ${response.status}`);
+      }
+
+      const savedTitle = title.trim();
+      setTitle("");
+      setDetails("");
+      setFeedback({
+        type: "success",
+        text: `Retained "${savedTitle}" in Hindsight backend.`
+      });
+      fetchLiveMemories(search);
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text:
+          err.name === "AbortError"
+            ? "Request timed out while contacting Hindsight."
+            : err.message || "Failed to retain memory."
+      });
+    } finally {
+      clearTimeout(timer);
+      setSubmitting(false);
+    }
   }
-
-  const filteredDemoMemories = memories
-    .filter((memory) =>
-      `${memory.title} ${memory.details}`
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    )
-    .slice(0, recallLimit);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">
-            Hindsight Memory
-          </h1>
-          <p className="mt-1 text-sm text-[#71717A]">
-            Retain session observations and recall backend incident records.
-          </p>
-        </div>
-        <StatusBadge
-          label={appMode === "live" ? "Live API + Demo Session" : "Demo Mode"}
-          tone={appMode === "live" ? "live" : "demo"}
-        />
-      </div>
+      <PageHeader
+        title="Hindsight Memory"
+        description="Retain incident observations and recall live Hindsight backend records."
+        badge={<StatusBadge label="Live API" tone="live" />}
+      />
 
       {/* Retain New Memory Form Card */}
-      <section className="rounded-lg border border-[#E4E4E7] bg-white p-6">
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-[#09090B]">
-              <Plus size={18} strokeWidth={1.75} className="text-[#71717A]" />
-              <span>Retain New Memory</span>
-            </h2>
-            <p className="mt-1 text-xs text-[#71717A]">
-              Log an incident note or observation for this session.
-            </p>
-          </div>
-          <StatusBadge label="Demo Session" tone="demo" />
-        </div>
-
+      <SectionCard
+        title="Retain New Memory"
+        subtitle="Store an incident note or observation directly in Hindsight."
+        icon={Plus}
+        headerRight={<StatusBadge label="Live Backend" tone="live" />}
+      >
         <form className="space-y-4" onSubmit={retainMemory}>
           <div>
             <label
               htmlFor="memory-title"
-              className="mb-1.5 block text-xs font-semibold text-[#09090B]"
+              className="mb-1.5 block text-xs font-semibold text-slate-800"
             >
               Incident Title
             </label>
@@ -151,15 +155,16 @@ export default function Memory({
               id="memory-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              disabled={submitting}
               placeholder="e.g., Unusual high-value UPI transfer at off-peak hours"
-              className="w-full rounded-md border border-[#E4E4E7] bg-[#F4F4F5]/50 px-3 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:opacity-60"
             />
           </div>
 
           <div>
             <label
               htmlFor="memory-details"
-              className="mb-1.5 block text-xs font-semibold text-[#09090B]"
+              className="mb-1.5 block text-xs font-semibold text-slate-800"
             >
               Incident Details
             </label>
@@ -167,28 +172,30 @@ export default function Memory({
               id="memory-details"
               value={details}
               onChange={(e) => setDetails(e.target.value)}
+              disabled={submitting}
               placeholder="Summarize the transaction ID, merchant, risk indicators, and investigator notes..."
               rows={4}
-              className="w-full rounded-md border border-[#E4E4E7] bg-[#F4F4F5]/50 px-3 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none disabled:opacity-60"
             />
           </div>
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-md bg-[#18181B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#27272A]"
+            disabled={submitting}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-slate-800 disabled:opacity-50"
           >
             <Database size={15} strokeWidth={1.75} />
-            <span>Retain Memory</span>
+            <span>{submitting ? "Retaining..." : "Retain Memory"}</span>
           </button>
 
           {feedback && (
             <div
               role="status"
               aria-live="polite"
-              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
                 feedback.type === "error"
-                  ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
-                  : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                  ? "border-rose-200 bg-rose-50/80 text-rose-800"
+                  : "border-emerald-200 bg-emerald-50/80 text-emerald-800"
               }`}
             >
               {feedback.type === "error" ? (
@@ -200,46 +207,36 @@ export default function Memory({
             </div>
           )}
         </form>
-      </section>
+      </SectionCard>
 
       {/* Recall Panel */}
-      <section className="rounded-lg border border-[#E4E4E7] bg-white p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-[#09090B]">
-              <Search size={18} strokeWidth={1.75} className="text-[#71717A]" />
-              <span>Recall Memory</span>
-            </h2>
-            <p className="mt-1 text-xs text-[#71717A]">
-              Filter local demo events or query live Hindsight backend records (limit:{" "}
-              <span className="font-mono tabular-nums">{recallLimit}</span>).
-            </p>
-          </div>
-          {appMode === "live" && (
-            <button
-              type="button"
-              onClick={() => fetchLiveMemories(search)}
-              disabled={liveLoading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#09090B] hover:bg-[#F4F4F5] disabled:opacity-50"
-            >
-              {liveLoading ? "Recalling..." : "Query Backend"}
-            </button>
-          )}
-        </div>
+      <SectionCard
+        title="Recall Memory"
+        subtitle="Query live Hindsight backend records."
+        icon={Search}
+        headerRight={
+          <button
+            type="button"
+            onClick={() => fetchLiveMemories(search)}
+            disabled={liveLoading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 shadow-2xs transition-colors hover:border-blue-200 hover:bg-blue-50/40 disabled:opacity-50"
+          >
+            {liveLoading ? "Recalling..." : "Query Backend"}
+          </button>
+        }
+      >
+        <div className="space-y-5">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Enter a Hindsight recall query (e.g., TXN2003)..."
+            aria-label="Search memories"
+            className="w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none"
+          />
 
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search demo memories or enter a backend query (e.g., TXN2003)..."
-          aria-label="Search memories"
-          className="w-full rounded-md border border-[#E4E4E7] bg-[#F4F4F5]/50 px-3 py-2 text-sm text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:bg-white focus:outline-none"
-        />
-
-        {/* Live Backend Records */}
-        {appMode === "live" && (
-          <div className="space-y-3 border-t border-[#E4E4E7] pt-4">
+          <div className="space-y-3 border-t border-slate-100 pt-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Live Backend Records
               </h3>
               <StatusBadge label="Live Backend" tone="live" />
@@ -248,11 +245,12 @@ export default function Memory({
             {liveLoading ? (
               <SkeletonList rows={2} />
             ) : liveError ? (
-              <p className="text-xs text-[#71717A]">
-                Backend recall unavailable: {liveError}
-              </p>
+              <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                <AlertCircle size={15} strokeWidth={1.75} />
+                <span>Backend recall unavailable: {liveError}</span>
+              </div>
             ) : liveMemories.length === 0 ? (
-              <p className="text-xs text-[#71717A]">
+              <p className="text-xs text-slate-500">
                 No live backend records returned for this query.
               </p>
             ) : (
@@ -260,19 +258,19 @@ export default function Memory({
                 {liveMemories.map((item, idx) => (
                   <div
                     key={`live-${idx}`}
-                    className="flex items-start gap-3 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5]/40 p-3.5"
+                    className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-gradient-to-b from-slate-50/60 to-white p-4 shadow-2xs"
                   >
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[#E4E4E7] bg-white text-[#09090B]">
+                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-100 bg-blue-50/70 text-blue-700">
                       <Database size={15} strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#09090B]">
+                        <span className="font-mono text-xs font-semibold text-slate-900">
                           Hindsight Record #{idx + 1}
                         </span>
                         <StatusBadge label="Live Backend" tone="live" />
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#3F3F46]">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
                         {item}
                       </p>
                     </div>
@@ -281,52 +279,8 @@ export default function Memory({
               </div>
             )}
           </div>
-        )}
-
-        {/* Demo Session Events */}
-        <div className="space-y-3 border-t border-[#E4E4E7] pt-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              Demo Session Events
-            </h3>
-            <StatusBadge label="Demo Session" tone="demo" />
-          </div>
-
-          {filteredDemoMemories.length === 0 ? (
-            <p className="text-xs text-[#71717A]">
-              No matching demo session events yet. Use the form above to add one.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {filteredDemoMemories.map((memory) => (
-                <div
-                  key={memory.id}
-                  className="flex items-start gap-3 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5]/40 p-3.5"
-                >
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[#E4E4E7] bg-white text-[#09090B]">
-                    <ShieldCheck size={15} strokeWidth={1.75} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-semibold text-[#09090B]">
-                        {memory.title}
-                      </h4>
-                      <StatusBadge label="Demo Session" tone="demo" />
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#3F3F46]">
-                      {memory.details}
-                    </p>
-                    <div className="mt-2 flex items-center gap-1 font-mono text-[11px] text-[#71717A]">
-                      <Clock size={12} strokeWidth={1.75} />
-                      <span>{memory.date}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
-      </section>
+      </SectionCard>
     </div>
   );
 }

@@ -1,68 +1,91 @@
-import { useState } from "react";
-import { History, ShieldCheck, FileCheck, Search } from "lucide-react";
+import { useState, useEffect } from "react";
+import { History, Database, Search, AlertCircle } from "lucide-react";
+import PageHeader from "../components/PageHeader";
+import SectionCard from "../components/SectionCard";
 import MetricCard from "../components/MetricCard";
 import StatusBadge from "../components/StatusBadge";
+import { SkeletonList } from "../components/SkeletonLoader";
 
-const initialEvents = [
-  {
-    id: 1,
-    action: "Evidence Vault Created",
-    detail: "Evidence management module initialized",
-    type: "System",
-    status: "Completed",
-    time: new Date().toLocaleString()
-  },
-  {
-    id: 2,
-    action: "Integrity Check Module Created",
-    detail: "SHA-256 verification module initialized",
-    type: "Security",
-    status: "Completed",
-    time: new Date().toLocaleString()
-  }
-];
-
-export default function AuditTrail() {
-  const [events] = useState(initialEvents);
+export default function AuditTrail({ apiBaseUrl = "/api", refreshKey = 0 }) {
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
 
-  const filteredEvents = events.filter((event) => {
-    const matchesSearch =
-      event.action.toLowerCase().includes(search.toLowerCase()) ||
-      event.detail.toLowerCase().includes(search.toLowerCase());
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
 
-    const matchesFilter = filter === "All" || event.type === filter;
+    async function loadAuditRecords() {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await fetch(`${apiBaseUrl}/transactions`, {
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(`Backend returned HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (!active) return;
+        setTransactions(data.transactions || []);
+      } catch (err) {
+        if (!active || err.name === "AbortError") return;
+        setError(err.message || "Failed to load audit records.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadAuditRecords();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [apiBaseUrl, refreshKey]);
+
+  const filteredEvents = transactions.filter((item) => {
+    const query = search.toLowerCase();
+    const matchesSearch =
+      item.transaction_id?.toLowerCase().includes(query) ||
+      item.merchant?.toLowerCase().includes(query) ||
+      item.payment_method?.toLowerCase().includes(query);
+
+    const matchesFilter =
+      filter === "All" ||
+      item.payment_method?.toLowerCase() === filter.toLowerCase();
 
     return matchesSearch && matchesFilter;
   });
 
+  const paymentMethods = Array.from(
+    new Set(transactions.map((t) => t.payment_method).filter(Boolean))
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4E4E7] pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">
-            Audit Trail
-          </h1>
-          <p className="mt-1 text-sm text-[#71717A]">
-            Review recorded activities within the GhostLedger workspace.
-          </p>
-        </div>
-        <StatusBadge label="Session Log" icon={History} showDot={false} />
-      </div>
+      <PageHeader
+        title="Audit Trail"
+        description="Live transaction audit log retrieved from the backend database."
+        badge={
+          <StatusBadge label="Live Database" tone="live" icon={History} showDot={true} />
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MetricCard
-          title="Session Events"
-          value={events.length.toLocaleString("en-IN")}
-          detail="Recorded in current workspace session"
+          title="Recorded Transactions"
+          value={transactions.length.toLocaleString("en-IN")}
+          detail="Stored in SQLite audit ledger"
           icon={History}
+          loading={loading}
         />
         <MetricCard
-          title="Activity Source"
-          value="Local"
-          detail="Browser-side audit telemetry"
-          icon={ShieldCheck}
+          title="Audit Source"
+          value="FastAPI + SQLite"
+          detail="Live backend transaction records"
+          icon={Database}
         />
       </div>
 
@@ -71,72 +94,73 @@ export default function AuditTrail() {
           <Search
             size={15}
             strokeWidth={1.75}
-            className="pointer-events-none absolute left-3 text-[#71717A]"
+            className="pointer-events-none absolute left-3.5 text-slate-400"
           />
           <input
-            placeholder="Search activities..."
+            placeholder="Search by transaction ID, merchant, or method..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search activities"
-            className="w-full rounded-md border border-[#E4E4E7] bg-white py-2 pr-3 pl-9 text-xs text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:outline-none"
+            aria-label="Search audit records"
+            className="w-full rounded-xl border border-slate-200/90 bg-white py-2.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 shadow-2xs focus:border-blue-300 focus:ring-2 focus:ring-blue-100 focus:outline-none"
           />
         </div>
 
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          aria-label="Filter activities"
-          className="rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-[#09090B] focus:border-[#18181B] focus:outline-none sm:w-44"
+          aria-label="Filter by payment method"
+          className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-xs text-slate-900 shadow-2xs focus:border-blue-300 focus:ring-2 focus:ring-blue-100 focus:outline-none sm:w-44"
         >
-          <option value="All">All Activities</option>
-          <option value="System">System</option>
-          <option value="Security">Security</option>
+          <option value="All">All Methods</option>
+          {paymentMethods.map((method) => (
+            <option key={method} value={method}>
+              {method.toUpperCase()}
+            </option>
+          ))}
         </select>
       </div>
 
-      <section className="rounded-lg border border-[#E4E4E7] bg-white p-6">
-        <h2 className="mb-4 text-base font-semibold text-[#09090B]">
-          Activity History
-        </h2>
-
-        {filteredEvents.length === 0 ? (
-          <p className="text-xs text-[#71717A]">No matching activities found.</p>
+      <SectionCard title="Transaction Audit History" icon={History}>
+        {loading ? (
+          <SkeletonList rows={3} />
+        ) : error ? (
+          <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+            <AlertCircle size={15} strokeWidth={1.75} />
+            <span>{error}</span>
+          </div>
+        ) : filteredEvents.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            No matching transaction records found in the database.
+          </p>
         ) : (
           <div className="space-y-3">
-            {filteredEvents.map((event) => (
+            {filteredEvents.map((item) => (
               <div
-                key={event.id}
-                className="flex items-start gap-3 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5]/40 p-4"
+                key={item.id}
+                className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-gradient-to-b from-slate-50/60 to-white p-4 shadow-2xs"
               >
-                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[#E4E4E7] bg-white text-[#09090B]">
-                  {event.type === "Security" ? (
-                    <ShieldCheck size={16} strokeWidth={1.75} />
-                  ) : (
-                    <FileCheck size={16} strokeWidth={1.75} />
-                  )}
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-100 bg-blue-50/70 text-blue-700">
+                  <Database size={15} strokeWidth={1.75} />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold text-[#09090B]">
-                    {event.action}
+                  <h3 className="font-mono text-sm font-semibold text-slate-900">
+                    {item.transaction_id}
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#3F3F46]">{event.detail}</p>
-                  <span className="mt-1.5 block font-mono text-[11px] text-[#71717A]">
-                    {event.time}
-                  </span>
+                  <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
+                    Merchant: {item.merchant} · Method: {item.payment_method} ·{" "}
+                    <span className="font-mono font-medium text-slate-900">
+                      {item.currency} {Number(item.amount).toLocaleString("en-IN")}
+                    </span>
+                  </p>
                 </div>
 
-                <StatusBadge label={event.status} tone="connected" />
+                <StatusBadge label="Recorded" tone="connected" />
               </div>
             ))}
           </div>
         )}
-      </section>
-
-      <p className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs text-[#71717A]">
-        Demo only: these are sample session events, not a permanent or
-        tamper-proof audit log. Backend audit storage is pending.
-      </p>
+      </SectionCard>
     </div>
   );
 }

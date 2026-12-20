@@ -16,14 +16,16 @@ export default function Switch({
       disabled={disabled}
       aria-label={ariaLabel}
       className={clsx(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-[#E4E4E7] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#18181B] disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-[#18181B]" : "bg-[#E4E4E7]"
+        "relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50",
+        checked
+          ? "border-slate-900 bg-slate-900"
+          : "border-slate-300 bg-slate-200"
       )}
     >
       <RadixSwitch.Thumb
         className={clsx(
-          "pointer-events-none block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-          checked ? "translate-x-4.5" : "translate-x-0.5"
+          "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
+          checked ? "translate-x-5" : "translate-x-0.5"
         )}
       />
     </RadixSwitch.Root>

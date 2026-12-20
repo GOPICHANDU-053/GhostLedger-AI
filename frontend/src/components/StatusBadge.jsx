@@ -1,14 +1,38 @@
 import clsx from "clsx";
 
-const DOT_COLORS = {
-  connected: "bg-[#10B981]",
-  live: "bg-[#10B981]",
-  demo: "bg-[#D97706]",
-  pending: "bg-[#D97706]",
-  flagged: "bg-[#D97706]",
-  offline: "bg-[#DC2626]",
-  error: "bg-[#DC2626]",
-  neutral: "bg-[#71717A]"
+const TONE_STYLES = {
+  connected: {
+    pill: "border-emerald-200/80 bg-emerald-50/80 text-emerald-800",
+    dot: "bg-emerald-500"
+  },
+  live: {
+    pill: "border-emerald-200/80 bg-emerald-50/80 text-emerald-800",
+    dot: "bg-emerald-500"
+  },
+  demo: {
+    pill: "border-amber-200/80 bg-amber-50/80 text-amber-800",
+    dot: "bg-amber-500"
+  },
+  pending: {
+    pill: "border-amber-200/80 bg-amber-50/80 text-amber-800",
+    dot: "bg-amber-500"
+  },
+  flagged: {
+    pill: "border-amber-200/80 bg-amber-50/80 text-amber-800",
+    dot: "bg-amber-500"
+  },
+  offline: {
+    pill: "border-rose-200/80 bg-rose-50/80 text-rose-800",
+    dot: "bg-rose-500"
+  },
+  error: {
+    pill: "border-rose-200/80 bg-rose-50/80 text-rose-800",
+    dot: "bg-rose-500"
+  },
+  neutral: {
+    pill: "border-slate-200/80 bg-slate-50/90 text-slate-700",
+    dot: "bg-slate-400"
+  }
 };
 
 export default function StatusBadge({
@@ -18,17 +42,18 @@ export default function StatusBadge({
   icon: Icon = null,
   className = ""
 }) {
-  const dotColor = DOT_COLORS[tone] || DOT_COLORS.neutral;
+  const styles = TONE_STYLES[tone] || TONE_STYLES.neutral;
 
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-1 text-xs font-medium text-[#09090B] whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap shadow-2xs",
+        styles.pill,
         className
       )}
     >
-      {showDot && <span className={clsx("h-1.5 w-1.5 shrink-0 rounded-full", dotColor)} />}
-      {Icon && <Icon size={14} strokeWidth={1.75} className="text-[#71717A]" />}
+      {showDot && <span className={clsx("h-1.5 w-1.5 shrink-0 rounded-full", styles.dot)} />}
+      {Icon && <Icon size={13} strokeWidth={1.75} className="opacity-75" />}
       <span>{label}</span>
     </span>
   );

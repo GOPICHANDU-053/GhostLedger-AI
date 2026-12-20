@@ -21,21 +21,14 @@ import AuditTrail from "./pages/AuditTrail";
 import MemoryInsights from "./pages/MemoryInsights";
 import SettingsPage from "./pages/Settings";
 
-const DEFAULT_CHAT_MESSAGE = [
-  {
-    role: "assistant",
-    text: "Hello! I am GhostLedger AI. Ask me about transactions, fraud analysis, or previous incident memories. Try TXN2003."
-  }
-];
-
 function loadSavedChat() {
   try {
     const raw = localStorage.getItem("ghostledger_chat_history");
-    if (!raw) return DEFAULT_CHAT_MESSAGE;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CHAT_MESSAGE;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return DEFAULT_CHAT_MESSAGE;
+    return [];
   }
 }
 
@@ -48,12 +41,6 @@ function App() {
 
   const [apiBaseUrl, setApiBaseUrl] = useState(
     () => localStorage.getItem("ghostledger_api_base") || "/api"
-  );
-  const [appMode, setAppMode] = useState(
-    () => localStorage.getItem("ghostledger_app_mode") || "live"
-  );
-  const [recallLimit, setRecallLimit] = useState(
-    () => Number(localStorage.getItem("ghostledger_recall_limit")) || 8
   );
 
   const [connectionStatus, setConnectionStatus] = useState("Checking...");
@@ -75,41 +62,56 @@ function App() {
     localStorage.setItem("ghostledger_api_base", apiBaseUrl);
   }, [apiBaseUrl]);
 
-  useEffect(() => {
-    localStorage.setItem("ghostledger_app_mode", appMode);
-  }, [appMode]);
-
-  useEffect(() => {
-    localStorage.setItem("ghostledger_recall_limit", String(recallLimit));
-  }, [recallLimit]);
-
   const checkBackendHealth = useCallback(async () => {
-    if (appMode === "demo") {
-      setConnectionStatus("Demo Mode");
-      return "Demo Mode";
-    }
-
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
       const response = await fetch(`${apiBaseUrl}/health`, {
         signal: controller.signal
       });
-      const nextStatus = response.ok ? "Connected" : "Offline";
+      const data = await response.json().catch(() => ({}));
+      const nextStatus =
+        response.ok && data.status === "healthy" ? "Connected" : "Offline";
       setConnectionStatus(nextStatus);
-      return nextStatus;
+      return { status: nextStatus, details: data };
     } catch {
       setConnectionStatus("Offline");
-      return "Offline";
+      return { status: "Offline", details: null };
     } finally {
       clearTimeout(timer);
     }
-  }, [apiBaseUrl, appMode]);
+  }, [apiBaseUrl]);
 
   useEffect(() => {
-    checkBackendHealth();
-  }, [checkBackendHealth]);
+    let activeEffect = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+
+    fetch(`${apiBaseUrl}/health`, { signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (activeEffect) {
+          setConnectionStatus(
+            res.ok && data.status === "healthy" ? "Connected" : "Offline"
+          );
+        }
+      })
+      .catch(() => {
+        if (activeEffect) {
+          setConnectionStatus("Offline");
+        }
+      })
+      .finally(() => {
+        clearTimeout(timer);
+      });
+
+    return () => {
+      activeEffect = false;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [apiBaseUrl]);
 
   const handleRefreshData = async () => {
     setRefreshing(true);
@@ -119,7 +121,7 @@ function App() {
   };
 
   const handleClearChat = () => {
-    setChatMessages(DEFAULT_CHAT_MESSAGE);
+    setChatMessages([]);
     try {
       localStorage.removeItem("ghostledger_chat_history");
     } catch {
@@ -166,7 +168,7 @@ function App() {
   ];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F4F4F5] text-[#3F3F46]">
+    <div className="ambient-canvas flex h-screen w-screen overflow-hidden text-slate-700">
       <Sidebar
         menuItems={menuItems}
         active={active}
@@ -201,14 +203,11 @@ function App() {
               {active === "Dashboard" ? (
                 <Dashboard
                   apiBaseUrl={apiBaseUrl}
-                  appMode={appMode}
                   refreshKey={refreshKey}
                 />
               ) : active === "Hindsight Memory" ? (
                 <Memory
                   apiBaseUrl={apiBaseUrl}
-                  appMode={appMode}
-                  recallLimit={recallLimit}
                   refreshKey={refreshKey}
                 />
               ) : active === "Memory Insights" ? (
@@ -216,7 +215,6 @@ function App() {
               ) : active === "AI Agent" ? (
                 <AIAgent
                   apiBaseUrl={apiBaseUrl}
-                  appMode={appMode}
                   messages={chatMessages}
                   setMessages={setChatMessages}
                   onClearChat={handleClearChat}
@@ -226,29 +224,28 @@ function App() {
               ) : active === "Integrity Check" ? (
                 <IntegrityCheck />
               ) : active === "Audit Trail" ? (
-                <AuditTrail />
+                <AuditTrail
+                  apiBaseUrl={apiBaseUrl}
+                  refreshKey={refreshKey}
+                />
               ) : active === "Settings" ? (
                 <SettingsPage
                   apiBaseUrl={apiBaseUrl}
                   setApiBaseUrl={setApiBaseUrl}
-                  appMode={appMode}
-                  setAppMode={setAppMode}
-                  recallLimit={recallLimit}
-                  setRecallLimit={setRecallLimit}
                   onTestConnection={checkBackendHealth}
                   onClearChat={handleClearChat}
                 />
               ) : (
-                <div className="rounded-lg border border-[#E4E4E7] bg-white p-6">
-                  <h1 className="text-lg font-semibold text-[#09090B]">{active}</h1>
-                  <p className="mt-1 text-sm text-[#71717A]">
+                <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-xs">
+                  <h1 className="text-lg font-semibold text-slate-900">{active}</h1>
+                  <p className="mt-1 text-sm text-slate-500">
                     This module is being developed.
                   </p>
                 </div>
               )}
             </div>
 
-            <footer className="mt-10 border-t border-[#E4E4E7] pt-4 text-xs text-[#71717A]">
+            <footer className="mt-10 border-t border-slate-200/80 pt-4 text-xs text-slate-500">
               © 2026 GhostLedger AI · Digital Evidence & Audit Trail Platform
             </footer>
           </div>

@@ -8,21 +8,27 @@ export default function MetricCard({
   loading = false
 }) {
   return (
-    <div className="rounded-lg border border-[#E4E4E7] bg-white p-5">
+    <div className="rounded-xl border border-slate-200/80 bg-gradient-to-b from-white to-blue-50/20 p-5 transition-colors hover:border-blue-200/90">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#71717A]">{title}</span>
-        {Icon && <Icon size={16} strokeWidth={1.75} className="text-[#71717A]" />}
+        <span className="text-xs font-medium tracking-wide text-slate-500">
+          {title}
+        </span>
+        {Icon && (
+          <div className="grid h-7 w-7 place-items-center rounded-lg border border-blue-100/80 bg-blue-50/60 text-blue-700">
+            <Icon size={14} strokeWidth={1.75} />
+          </div>
+        )}
       </div>
 
       {loading ? (
-        <SkeletonLine className="mt-3 mb-2 h-7 w-24" />
+        <SkeletonLine className="mt-3.5 mb-2 h-7 w-24" />
       ) : (
-        <div className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-[#09090B] tabular-nums">
+        <div className="mt-3 font-mono text-2xl font-semibold tracking-tight text-slate-950 tabular-nums">
           {value}
         </div>
       )}
 
-      <p className="mt-1 text-xs text-[#71717A]">{detail}</p>
+      <p className="mt-1.5 text-xs text-slate-500">{detail}</p>
     </div>
   );
 }

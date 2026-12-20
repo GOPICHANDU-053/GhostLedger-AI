@@ -1,3 +1,4 @@
+from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from app.models.transaction import Transaction
 from app.database import get_connection
@@ -5,6 +6,11 @@ from app.fraud_detection import detect_fraud
 from app.hindsight_memory import remember_transaction, recall_transaction
 
 router = APIRouter()
+
+
+class MemoryRetainRequest(BaseModel):
+    title: str
+    details: str
 
 
 @router.post("/transactions")
@@ -106,6 +112,35 @@ async def search_memory(query: str):
 
     except Exception as error:
         print("Memory recall error:", error)
+        raise HTTPException(
+            status_code=503,
+            detail=str(error)
+        )
+
+
+@router.post("/memory/retain")
+async def retain_memory(payload: MemoryRetainRequest):
+
+    title = payload.title.strip()
+    details = payload.details.strip()
+
+    if not title or not details:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter both an incident title and details."
+        )
+
+    memory_content = f"Incident Title: {title}. Details: {details}"
+
+    try:
+        await remember_transaction(memory_content)
+        return {
+            "message": "Memory retained successfully",
+            "title": title,
+            "details": details
+        }
+    except Exception as error:
+        print("Memory retain error:", error)
         raise HTTPException(
             status_code=503,
             detail=str(error)

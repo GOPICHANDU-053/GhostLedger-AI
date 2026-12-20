@@ -22,11 +22,7 @@ export default function Sidebar({
   connectionStatus
 }) {
   const statusTone =
-    connectionStatus === "Connected"
-      ? "bg-[#10B981]"
-      : connectionStatus === "Demo Mode"
-      ? "bg-[#D97706]"
-      : "bg-[#DC2626]";
+    connectionStatus === "Connected" ? "bg-emerald-500" : "bg-rose-500";
 
   const filteredItems = menuItems.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -36,7 +32,7 @@ export default function Sidebar({
     <Tooltip.Provider delayDuration={150}>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#09090B]/20 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/15 backdrop-blur-[1px] lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
@@ -44,28 +40,28 @@ export default function Sidebar({
 
       <aside
         className={clsx(
-          "fixed inset-y-0 left-0 z-40 flex h-full shrink-0 flex-col border-r border-[#E4E4E7] bg-white transition-all duration-200 lg:static",
-          collapsed ? "w-16" : "w-60",
+          "fixed inset-y-0 left-0 z-40 flex h-full shrink-0 flex-col border-r border-slate-200/80 bg-gradient-to-b from-white via-white to-slate-50/70 transition-all duration-200 lg:static",
+          collapsed ? "w-16" : "w-64",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         {/* Brand + Collapse Toggle */}
         <div
           className={clsx(
-            "flex h-14 shrink-0 items-center border-b border-[#E4E4E7] px-3",
+            "flex h-15 shrink-0 items-center border-b border-slate-200/80 px-3.5",
             collapsed ? "justify-center" : "justify-between"
           )}
         >
           {!collapsed && (
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#18181B] text-white">
-                <Lock size={16} strokeWidth={1.75} />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-slate-950 text-white">
+                <Lock size={15} strokeWidth={1.75} />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold tracking-tight text-[#09090B]">
+                <div className="truncate font-serif text-lg font-semibold tracking-tight text-slate-950 leading-none">
                   GhostLedger
                 </div>
-                <div className="truncate font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+                <div className="mt-1 truncate font-mono text-[10px] font-medium uppercase tracking-wider text-slate-400">
                   Audit AI
                 </div>
               </div>
@@ -75,7 +71,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B] lg:inline-flex"
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-950 lg:inline-flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -89,7 +85,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] lg:hidden"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950 lg:hidden"
             aria-label="Close navigation menu"
           >
             <X size={17} strokeWidth={1.75} />
@@ -98,33 +94,33 @@ export default function Sidebar({
 
         {/* Search Input (expanded mode) */}
         {!collapsed && (
-          <div className="p-3 pb-2">
+          <div className="p-3.5 pb-2">
             <div className="relative flex items-center">
               <Search
                 size={14}
                 strokeWidth={1.75}
-                className="pointer-events-none absolute left-2.5 text-[#71717A]"
+                className="pointer-events-none absolute left-3 text-slate-400"
               />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Filter..."
+                placeholder="Filter modules..."
                 aria-label="Filter workspace modules"
-                className="w-full rounded-md border border-[#E4E4E7] bg-[#F4F4F5]/60 py-1.5 pr-10 pl-8 text-xs text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200/80 bg-slate-50/70 py-2 pr-12 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
                   aria-label="Clear filter"
-                  className="absolute right-2 text-[#71717A] hover:text-[#09090B]"
+                  className="absolute right-2.5 text-slate-400 hover:text-slate-700"
                 >
                   <X size={13} strokeWidth={1.75} />
                 </button>
               ) : (
-                <span className="pointer-events-none absolute right-2 rounded border border-[#E4E4E7] bg-white px-1 py-0.5 font-mono text-[10px] text-[#71717A]">
+                <span className="pointer-events-none absolute right-2.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
                   Ctrl K
                 </span>
               )}
@@ -134,7 +130,7 @@ export default function Sidebar({
 
         {/* Navigation Links */}
         {!collapsed && (
-          <div className="px-4 pt-2 pb-1 text-[10px] font-semibold tracking-wider text-[#71717A]">
+          <div className="px-4 pt-2 pb-1 text-[10px] font-semibold tracking-widest text-slate-400">
             WORKSPACE
           </div>
         )}
@@ -142,7 +138,7 @@ export default function Sidebar({
         <nav
           aria-label="Workspace navigation"
           className={clsx(
-            "flex-1 space-y-0.5 overflow-y-auto px-2 py-2",
+            "flex-1 space-y-1 overflow-y-auto px-2.5 py-2",
             collapsed && "flex flex-col items-center"
           )}
         >
@@ -160,19 +156,19 @@ export default function Sidebar({
                 }}
                 aria-label={item.name}
                 className={clsx(
-                  "flex items-center rounded-md text-xs font-medium transition-colors",
+                  "flex items-center rounded-xl text-xs font-medium transition-colors",
                   collapsed
                     ? "h-9 w-9 justify-center"
-                    : "w-full gap-2.5 px-2.5 py-2 text-left",
+                    : "w-full gap-2.5 px-3 py-2.5 text-left",
                   isActive
-                    ? "border border-[#E4E4E7] bg-[#F4F4F5] font-semibold text-[#09090B]"
-                    : "border border-transparent text-[#3F3F46] hover:bg-[#F4F4F5]/70 hover:text-[#09090B]"
+                    ? "border border-blue-200/70 bg-gradient-to-r from-blue-50/80 to-sky-50/40 font-semibold text-slate-950"
+                    : "border border-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-950"
                 )}
               >
                 <Icon
-                  size={17}
+                  size={16}
                   strokeWidth={1.75}
-                  className={isActive ? "text-[#09090B]" : "text-[#71717A]"}
+                  className={isActive ? "text-blue-700" : "text-slate-400"}
                 />
                 {!collapsed && <span className="truncate">{item.name}</span>}
               </button>
@@ -187,7 +183,7 @@ export default function Sidebar({
                   <Tooltip.Content
                     side="right"
                     sideOffset={8}
-                    className="z-50 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B]"
+                    className="z-50 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-950"
                   >
                     {item.name}
                   </Tooltip.Content>
@@ -200,7 +196,7 @@ export default function Sidebar({
         {/* Bottom Status Footer */}
         <div
           className={clsx(
-            "shrink-0 border-t border-[#E4E4E7] p-3",
+            "shrink-0 border-t border-slate-200/80 p-3.5",
             collapsed && "flex justify-center"
           )}
         >
@@ -211,11 +207,11 @@ export default function Sidebar({
             />
           ) : (
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#09090B]">
+              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-800">
                 <span className={clsx("h-1.5 w-1.5 rounded-full", statusTone)} />
                 <span>{connectionStatus}</span>
               </div>
-              <p className="mt-1 font-mono text-[11px] text-[#71717A]">
+              <p className="mt-1 font-mono text-[11px] text-slate-400">
                 GhostLedger v1.0
               </p>
             </div>

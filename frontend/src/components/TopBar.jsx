@@ -14,11 +14,7 @@ export default function TopBar({
   onSelectModule
 }) {
   const statusTone =
-    connectionStatus === "Connected"
-      ? "connected"
-      : connectionStatus === "Demo Mode"
-      ? "demo"
-      : "offline";
+    connectionStatus === "Connected" ? "connected" : "offline";
 
   const matchedModules = globalQuery.trim()
     ? menuItems.filter((item) =>
@@ -27,21 +23,21 @@ export default function TopBar({
     : [];
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white px-4 lg:px-6">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="flex h-15 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-md lg:px-8">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-[#F4F4F5] lg:hidden"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 lg:hidden"
           aria-label="Open navigation menu"
         >
           <Menu size={16} strokeWidth={1.75} />
         </button>
 
-        <div className="flex items-center gap-1.5 text-xs text-[#71717A] truncate">
+        <div className="flex items-center gap-1.5 truncate text-xs text-slate-500">
           <span className="hidden sm:inline">Workspace</span>
           <span className="hidden sm:inline">/</span>
-          <span className="font-semibold text-[#09090B] truncate">{active}</span>
+          <span className="truncate font-semibold text-slate-950">{active}</span>
         </div>
       </div>
 
@@ -54,12 +50,12 @@ export default function TopBar({
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:bg-[#F4F4F5] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50/40 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
-            size={14}
+            size={13}
             strokeWidth={1.75}
-            className={refreshing ? "animate-spin" : ""}
+            className={refreshing ? "animate-spin text-blue-600" : "text-slate-500"}
           />
           <span className="hidden sm:inline">
             {refreshing ? "Syncing..." : "Refresh Data"}
@@ -69,17 +65,17 @@ export default function TopBar({
         <button
           type="button"
           onClick={onResetSession}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
         >
-          <RotateCcw size={14} strokeWidth={1.75} />
+          <RotateCcw size={13} strokeWidth={1.75} className="text-slate-500" />
           <span className="hidden sm:inline">Reset Session</span>
         </button>
 
-        <div className="relative hidden md:flex items-center">
+        <div className="relative hidden items-center md:flex">
           <Search
             size={14}
             strokeWidth={1.75}
-            className="pointer-events-none absolute left-2.5 text-[#71717A]"
+            className="pointer-events-none absolute left-3 text-slate-400"
           />
           <input
             type="text"
@@ -87,21 +83,21 @@ export default function TopBar({
             onChange={(e) => onGlobalQueryChange(e.target.value)}
             placeholder="Jump to module..."
             aria-label="Jump to module"
-            className="w-44 rounded-md border border-[#E4E4E7] bg-[#F4F4F5]/60 py-1.5 pr-7 pl-8 text-xs text-[#09090B] placeholder:text-[#71717A] focus:border-[#18181B] focus:bg-white focus:outline-none"
+            className="w-44 rounded-xl border border-slate-200/80 bg-slate-50/70 py-1.5 pr-7 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 focus:outline-none"
           />
           {globalQuery && (
             <button
               type="button"
               onClick={() => onGlobalQueryChange("")}
               aria-label="Clear search"
-              className="absolute right-2 text-[#71717A] hover:text-[#09090B]"
+              className="absolute right-2.5 text-slate-400 hover:text-slate-700"
             >
               <X size={13} strokeWidth={1.75} />
             </button>
           )}
 
           {globalQuery.trim() && (
-            <div className="absolute top-full right-0 left-0 z-50 mt-1.5 rounded-lg border border-[#E4E4E7] bg-white p-1">
+            <div className="absolute top-full right-0 left-0 z-50 mt-1.5 rounded-xl border border-slate-200/90 bg-white p-1.5">
               {matchedModules.length > 0 ? (
                 matchedModules.map((item) => {
                   const Icon = item.icon;
@@ -113,18 +109,18 @@ export default function TopBar({
                         onSelectModule(item.name);
                         onGlobalQueryChange("");
                       }}
-                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-[#09090B] hover:bg-[#F4F4F5]"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-slate-800 hover:bg-blue-50/60"
                     >
                       <span className="flex items-center gap-2">
-                        <Icon size={14} strokeWidth={1.75} className="text-[#71717A]" />
+                        <Icon size={14} strokeWidth={1.75} className="text-slate-400" />
                         <span>{item.name}</span>
                       </span>
-                      <span className="font-mono text-[10px] text-[#71717A]">Open</span>
+                      <span className="font-mono text-[10px] text-slate-400">Open</span>
                     </button>
                   );
                 })
               ) : (
-                <div className="px-2.5 py-2 text-xs text-[#71717A]">
+                <div className="px-2.5 py-2 text-xs text-slate-500">
                   No matching modules
                 </div>
               )}

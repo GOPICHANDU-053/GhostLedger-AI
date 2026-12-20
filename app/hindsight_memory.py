@@ -8,6 +8,7 @@ from hindsight_client import Hindsight
 load_dotenv()
 
 HINDSIGHT_TIMEOUT = float(os.getenv("HINDSIGHT_TIMEOUT", "10.0"))
+HINDSIGHT_RECALL_LIMIT = int(os.getenv("HINDSIGHT_RECALL_LIMIT", "5"))
 
 client = Hindsight(
     base_url=os.getenv("HINDSIGHT_API_URL"),
@@ -17,6 +18,21 @@ client = Hindsight(
 )
 
 BANK_ID = os.getenv("HINDSIGHT_BANK_ID")
+
+
+async def check_hindsight_health() -> dict:
+    if not BANK_ID or not os.getenv("HINDSIGHT_API_URL") or not os.getenv("HINDSIGHT_API_KEY"):
+        raise RuntimeError("Hindsight environment variables are missing in .env.")
+
+    await asyncio.wait_for(
+        client.arecall(
+            bank_id=BANK_ID,
+            query="GhostLedger health check",
+            max_tokens=128,
+        ),
+        timeout=HINDSIGHT_TIMEOUT,
+    )
+    return {"status": "connected", "bank_id": BANK_ID}
 
 
 async def remember_transaction(content: str):
@@ -66,4 +82,4 @@ async def recall_transaction(query: str):
     else:
         memories = [memory.text for memory in result.results]
 
-    return list(dict.fromkeys(memories))[:5]
+    return list(dict.fromkeys(memories))[:HINDSIGHT_RECALL_LIMIT]
